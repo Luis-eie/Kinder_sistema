@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Kínder - Captura de Alumnos</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f7fafc; margin: 0; padding: 20px; }
+        header { background: #2b6cb0; color: white; padding: 15px 25px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .container { max-width: 700px; margin: 25px auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        h3 { border-bottom: 2px solid #edf2f7; padding-bottom: 8px; color: #2d3748; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; color: #4a5568; }
+        input { width: 100%; padding: 9px; border: 1px solid #cbd5e0; border-radius: 5px; box-sizing: border-box; }
+        button { background: #38a169; color: white; border: none; padding: 12px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 20px; width: 100%; }
+        button:disabled { background: #a0aec0; cursor: not-allowed; }
+        .alerta { padding: 12px; border-radius: 5px; margin-bottom: 15px; display: none; }
+        .aviso-rol { background: #fefcbf; color: #744210; padding: 10px; border-radius: 5px; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <strong>Sistema de Control Escolar</strong> | <span id="infoUsuario"></span>
+        </div>
+        <button onclick="cerrarSesion()" style="width:auto; margin:0; background:#e53e3e; padding:8px 14px;">Salir</button>
+    </header>
+
+    <div class="container">
+        <div id="avisoMaestra" class="aviso-rol" style="display:none;">
+            Modo Solo Lectura: Has iniciado sesión como Maestra. Solo la Directora puede registrar o modificar expedientes.
+        </div>
+
+        <div id="mensajeBox" class="alerta"></div>
+
+        <form id="formAlumno">
+            <h3>Datos del Alumno</h3>
+            <div class="grid">
+                <div>
+                    <label>Nombre Completo del Alumno *</label>
+                    <input type="text" id="alumnoNombre" required>
+                </div>
+                <div>
+                    <label>CURP *</label>
+                    <input type="text" id="alumnoCurp" maxlength="18" required>
+                </div>
+                <div style="grid-column: span 2;">
+                    <label>Acta de Nacimiento (Folio / Estado del documento)</label>
+                    <input type="text" id="actaNacimiento" placeholder="Ej. Entregada en original / Folio 12345">
+                </div>
+            </div>
+
+            <h3 style="margin-top: 25px;">Datos del Padre o Tutor</h3>
+            <div class="grid">
+                <div>
+                    <label>Nombre Completo del Padre/Tutor *</label>
+                    <input type="text" id="padreNombre" required>
+                </div>
+                <div>
+                    <label>Teléfono *</label>
+                    <input type="tel" id="padreTelefono" required>
+                </div>
+                <div style="grid-column: span 2;">
+                    <label>Correo Electrónico</label>
+                    <input type="email" id="padreCorreo">
+                </div>
+            </div>
+
+            <button type="submit" id="btnGuardar">Registrar Alumno y Tutor</button>
+        </form>
+    </div>
+
+    <script>
+        const usuario = JSON.parse(sessionStorage.getItem('usuario'));
+        if (!usuario) window.location.href = 'index.html';
+
+        document.getElementById('infoUsuario').textContent = `${usuario.Nombre} (${usuario.Rol})`;
+
+        // Bloquear formulario si es Maestra
+        if (usuario.Rol !== 'Directora') {
+            document.getElementById('avisoMaestra').style.display = 'block';
+            document.querySelectorAll('#formAlumno input, #formAlumno button').forEach(el => el.disabled = true);
+        }
+
+        document.getElementById('formAlumno').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                rol: usuario.Rol,
+                alumnoNombre: document.getElementById('alumnoNombre').value,
+                alumnoCurp: document.getElementById('alumnoCurp').value,
+                actaNacimiento: document.getElementById('actaNacimiento').value,
+                padreNombre: document.getElementById('padreNombre').value,
+                padreTelefono: document.getElementById('padreTelefono').value,
+                padreCorreo: document.getElementById('padreCorreo').value
+            };
+
+            const res = await fetch('/api/alumnos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            const box = document.getElementById('mensajeBox');
+            box.style.display = 'block';
+            box.style.background = data.ok ? '#c6f6d5' : '#fed7d7';
+            box.style.color = data.ok ? '#22543d' : '#742a2a';
+            box.textContent = data.mensaje;
+
+            if (data.ok) document.getElementById('formAlumno').reset();
+        });
+
+        function cerrarSesion() {
+            sessionStorage.removeItem('usuario');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
