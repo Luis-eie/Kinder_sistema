@@ -2,17 +2,24 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Kínder - Captura de Alumnos</title>
+    <title>Kínder - Parte 2: Alumnos, Pagos y Maestros</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
         body { font-family: Arial, sans-serif; background: #f7fafc; margin: 0; padding: 20px; }
         header { background: #2b6cb0; color: white; padding: 15px 25px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
-        .container { max-width: 700px; margin: 25px auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .nav-tabs { max-width: 820px; margin: 20px auto 0; display: flex; gap: 10px; }
+        .tab-btn { padding: 10px 18px; border: none; border-radius: 6px 6px 0 0; background: #cbd5e0; color: #2d3748; font-weight: bold; cursor: pointer; }
+        .tab-btn.active { background: white; color: #2b6cb0; }
+        .container { max-width: 820px; margin: 0 auto; background: white; padding: 25px; border-radius: 0 8px 8px 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .seccion { display: none; }
+        .seccion.active { display: block; }
         h3 { border-bottom: 2px solid #edf2f7; padding-bottom: 8px; color: #2d3748; }
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
         label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; color: #4a5568; }
-        input { width: 100%; padding: 9px; border: 1px solid #cbd5e0; border-radius: 5px; box-sizing: border-box; }
-        button { background: #38a169; color: white; border: none; padding: 12px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 20px; width: 100%; }
-        button:disabled { background: #a0aec0; cursor: not-allowed; }
+        input, select { width: 100%; padding: 9px; border: 1px solid #cbd5e0; border-radius: 5px; box-sizing: border-box; }
+        button.accion { background: #38a169; color: white; border: none; padding: 12px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 20px; width: 100%; }
+        button.accion:disabled { background: #a0aec0; cursor: not-allowed; }
+        button.pdf-btn { background: #3182ce; color: white; border: none; padding: 10px 16px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 12px; }
         .alerta { padding: 12px; border-radius: 5px; margin-bottom: 15px; display: none; }
         .aviso-rol { background: #fefcbf; color: #744210; padding: 10px; border-radius: 5px; margin-bottom: 15px; }
     </style>
@@ -22,51 +29,138 @@
         <div>
             <strong>Sistema de Control Escolar</strong> | <span id="infoUsuario"></span>
         </div>
-        <button onclick="cerrarSesion()" style="width:auto; margin:0; background:#e53e3e; padding:8px 14px;">Salir</button>
+        <button onclick="cerrarSesion()" style="background:#e53e3e; color:white; border:none; padding:8px 14px; border-radius:5px; cursor:pointer; font-weight:bold;">Salir</button>
     </header>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="cambiarTab('alumnos', this)">Alumnos y Padres</button>
+        <button class="tab-btn" onclick="cambiarTab('pagos', this)">Pagos y Recibo PDF</button>
+        <button class="tab-btn" onclick="cambiarTab('maestros', this)">Maestros</button>
+    </div>
 
     <div class="container">
         <div id="avisoMaestra" class="aviso-rol" style="display:none;">
-            Modo Solo Lectura: Has iniciado sesión como Maestra. Solo la Directora puede registrar o modificar expedientes.
+            Modo Solo Lectura: Has iniciado sesión como Maestra. Solo la Directora puede registrar o modificar información.
         </div>
-
         <div id="mensajeBox" class="alerta"></div>
 
-        <form id="formAlumno">
-            <h3>Datos del Alumno</h3>
-            <div class="grid">
-                <div>
-                    <label>Nombre Completo del Alumno *</label>
-                    <input type="text" id="alumnoNombre" required>
+        <!-- SECCIÓN 1: ALUMNOS Y PADRES -->
+        <div id="sec-alumnos" class="seccion active">
+            <form id="formAlumno">
+                <h3>Datos del Alumno</h3>
+                <div class="grid">
+                    <div>
+                        <label>Nombre Completo del Alumno *</label>
+                        <input type="text" id="alumnoNombre" required>
+                    </div>
+                    <div>
+                        <label>CURP *</label>
+                        <input type="text" id="alumnoCurp" maxlength="18" required>
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <label>Acta de Nacimiento (Folio / Observación)</label>
+                        <input type="text" id="actaNacimiento" placeholder="Ej. Entregada / Folio 98765">
+                    </div>
                 </div>
-                <div>
-                    <label>CURP *</label>
-                    <input type="text" id="alumnoCurp" maxlength="18" required>
-                </div>
-                <div style="grid-column: span 2;">
-                    <label>Acta de Nacimiento (Folio / Estado del documento)</label>
-                    <input type="text" id="actaNacimiento" placeholder="Ej. Entregada en original / Folio 12345">
-                </div>
-            </div>
 
-            <h3 style="margin-top: 25px;">Datos del Padre o Tutor</h3>
-            <div class="grid">
-                <div>
-                    <label>Nombre Completo del Padre/Tutor *</label>
-                    <input type="text" id="padreNombre" required>
+                <h3 style="margin-top: 22px;">Datos del Padre o Tutor</h3>
+                <div class="grid">
+                    <div>
+                        <label>Nombre Completo del Padre/Tutor *</label>
+                        <input type="text" id="padreNombre" required>
+                    </div>
+                    <div>
+                        <label>Teléfono *</label>
+                        <input type="tel" id="padreTelefono" required>
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <label>Correo Electrónico</label>
+                        <input type="email" id="padreCorreo">
+                    </div>
                 </div>
-                <div>
-                    <label>Teléfono *</label>
-                    <input type="tel" id="padreTelefono" required>
-                </div>
-                <div style="grid-column: span 2;">
-                    <label>Correo Electrónico</label>
-                    <input type="email" id="padreCorreo">
-                </div>
-            </div>
 
-            <button type="submit" id="btnGuardar">Registrar Alumno y Tutor</button>
-        </form>
+                <button type="submit" class="accion">Registrar Alumno y Tutor</button>
+            </form>
+        </div>
+
+        <!-- SECCIÓN 2: PAGOS Y COMPROBANTE PDF -->
+        <div id="sec-pagos" class="seccion">
+            <form id="formPago">
+                <h3>Registro de Pago (Control Interno)</h3>
+                <div class="grid">
+                    <div style="grid-column: span 2;">
+                        <label>Alumno *</label>
+                        <select id="pagoAlumno" required>
+                            <option value="">Selecciona un alumno...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Concepto *</label>
+                        <input type="text" id="pagoConcepto" placeholder="Ej. Colegiatura Diciembre / Inscripción" required>
+                    </div>
+                    <div>
+                        <label>Servicio *</label>
+                        <input type="text" id="pagoServicio" placeholder="Ej. Preescolar 2 / Maternal" required>
+                    </div>
+                    <div>
+                        <label>Método de Pago *</label>
+                        <select id="pagoMetodo" required>
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Transferencia">Transferencia</option>
+                            <option value="Tarjeta">Tarjeta</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Monto ($ MXN) *</label>
+                        <input type="number" step="0.01" id="pagoMonto" required>
+                    </div>
+                </div>
+                <button type="submit" class="accion">Guardar Pago</button>
+            </form>
+
+            <div id="ultimoReciboBox" style="display:none; margin-top:20px; padding:15px; background:#ebf8ff; border-radius:6px;">
+                <strong>Último pago registrado:</strong> <span id="resumenPago"></span><br>
+                <button type="button" class="pdf-btn" onclick="generarPDFRecibo()">Descargar Comprobante de Pago (PDF)</button>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 3: MAESTROS -->
+        <div id="sec-maestros" class="seccion">
+            <form id="formMaestro">
+                <h3>Datos del Maestro</h3>
+                <div class="grid">
+                    <div>
+                        <label>Nombre Completo *</label>
+                        <input type="text" id="maestroNombre" required>
+                    </div>
+                    <div>
+                        <label>Certificado de Estudios *</label>
+                        <input type="text" id="maestroCertificado" placeholder="Ej. Lic. en Educación Preescolar" required>
+                    </div>
+                    <div>
+                        <label>RFC *</label>
+                        <input type="text" id="maestroRfc" maxlength="13" required>
+                    </div>
+                    <div>
+                        <label>CURP *</label>
+                        <input type="text" id="maestroCurp" maxlength="18" required>
+                    </div>
+                    <div>
+                        <label>Teléfono *</label>
+                        <input type="tel" id="maestroTelefono" required>
+                    </div>
+                    <div>
+                        <label>Correo Electrónico</label>
+                        <input type="email" id="maestroCorreo">
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <label>Domicilio *</label>
+                        <input type="text" id="maestroDomicilio" required>
+                    </div>
+                </div>
+                <button type="submit" class="accion">Registrar Maestro</button>
+            </form>
+        </div>
     </div>
 
     <script>
@@ -74,39 +168,141 @@
         if (!usuario) window.location.href = 'index.html';
 
         document.getElementById('infoUsuario').textContent = `${usuario.Nombre} (${usuario.Rol})`;
+        let ultimoPagoData = null;
 
-        // Bloquear formulario si es Maestra
         if (usuario.Rol !== 'Directora') {
             document.getElementById('avisoMaestra').style.display = 'block';
-            document.querySelectorAll('#formAlumno input, #formAlumno button').forEach(el => el.disabled = true);
+            document.querySelectorAll('form input, form select, form button.accion').forEach(el => el.disabled = true);
         }
 
+        function mostrarAlerta(ok, texto) {
+            const box = document.getElementById('mensajeBox');
+            box.style.display = 'block';
+            box.style.background = ok ? '#c6f6d5' : '#fed7d7';
+            box.style.color = ok ? '#22543d' : '#742a2a';
+            box.textContent = texto;
+        }
+
+        function cambiarTab(nombre, btn) {
+            document.querySelectorAll('.seccion').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`sec-${nombre}`).classList.add('active');
+            btn.classList.add('active');
+            if (nombre === 'pagos') cargarAlumnosSelect();
+        }
+
+        async function cargarAlumnosSelect() {
+            const res = await fetch('/api/alumnos-lista');
+            const data = await res.json();
+            const select = document.getElementById('pagoAlumno');
+            select.innerHTML = '<option value="">Selecciona un alumno...</option>';
+            if (data.ok) {
+                data.alumnos.forEach(a => {
+                    const opt = document.createElement('option');
+                    opt.value = a.ID_Alumno;
+                    opt.textContent = `${a.Nombre_Completo} (${a.Curp})`;
+                    select.appendChild(opt);
+                });
+            }
+        }
+
+        // Guardar Alumno
         document.getElementById('formAlumno').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const res = await fetch('/api/alumnos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    rol: usuario.Rol,
+                    alumnoNombre: document.getElementById('alumnoNombre').value,
+                    alumnoCurp: document.getElementById('alumnoCurp').value,
+                    actaNacimiento: document.getElementById('actaNacimiento').value,
+                    padreNombre: document.getElementById('padreNombre').value,
+                    padreTelefono: document.getElementById('padreTelefono').value,
+                    padreCorreo: document.getElementById('padreCorreo').value
+                })
+            });
+            const data = await res.json();
+            mostrarAlerta(data.ok, data.mensaje);
+            if (data.ok) e.target.reset();
+        });
+
+        // Guardar Pago
+        document.getElementById('formPago').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const selectAlumno = document.getElementById('pagoAlumno');
             const payload = {
                 rol: usuario.Rol,
-                alumnoNombre: document.getElementById('alumnoNombre').value,
-                alumnoCurp: document.getElementById('alumnoCurp').value,
-                actaNacimiento: document.getElementById('actaNacimiento').value,
-                padreNombre: document.getElementById('padreNombre').value,
-                padreTelefono: document.getElementById('padreTelefono').value,
-                padreCorreo: document.getElementById('padreCorreo').value
+                idAlumno: selectAlumno.value,
+                concepto: document.getElementById('pagoConcepto').value,
+                servicio: document.getElementById('pagoServicio').value,
+                metodoPago: document.getElementById('pagoMetodo').value,
+                monto: parseFloat(document.getElementById('pagoMonto').value)
             };
 
-            const res = await fetch('/api/alumnos', {
+            const res = await fetch('/api/pagos', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-
             const data = await res.json();
-            const box = document.getElementById('mensajeBox');
-            box.style.display = 'block';
-            box.style.background = data.ok ? '#c6f6d5' : '#fed7d7';
-            box.style.color = data.ok ? '#22543d' : '#742a2a';
-            box.textContent = data.mensaje;
+            mostrarAlerta(data.ok, data.mensaje);
 
-            if (data.ok) document.getElementById('formAlumno').reset();
+            if (data.ok) {
+                ultimoPagoData = {
+                    folio: data.pago.ID_Pago,
+                    fecha: new Date(data.pago.Fecha).toLocaleString('es-MX'),
+                    alumno: selectAlumno.options[selectAlumno.selectedIndex].text,
+                    ...payload
+                };
+                document.getElementById('resumenPago').textContent =
+                    `Folio #${ultimoPagoData.folio} - ${ultimoPagoData.concepto} ($${ultimoPagoData.monto.toFixed(2)})`;
+                document.getElementById('ultimoReciboBox').style.display = 'block';
+                e.target.reset();
+            }
+        });
+
+        // Generar PDF de Comprobante
+        function generarPDFRecibo() {
+            if (!ultimoPagoData) return;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFontSize(16);
+            doc.text('COMPROBANTE DE PAGO (CONTROL INTERNO)', 20, 22);
+            doc.setFontSize(11);
+            doc.text(`Folio de Pago: #${ultimoPagoData.folio}`, 20, 36);
+            doc.text(`Fecha: ${ultimoPagoData.fecha}`, 20, 44);
+            doc.text(`Alumno: ${ultimoPagoData.alumno}`, 20, 52);
+            doc.text(`Servicio: ${ultimoPagoData.servicio}`, 20, 60);
+            doc.text(`Concepto: ${ultimoPagoData.concepto}`, 20, 68);
+            doc.text(`Metodo de Pago: ${ultimoPagoData.metodoPago}`, 20, 76);
+            doc.setFontSize(13);
+            doc.text(`Monto Pagado: $${ultimoPagoData.monto.toFixed(2)} MXN`, 20, 90);
+
+            doc.save(`Comprobante_Pago_${ultimoPagoData.folio}.pdf`);
+        }
+
+        // Guardar Maestro
+        document.getElementById('formMaestro').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await fetch('/api/maestros', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    rol: usuario.Rol,
+                    nombreCompleto: document.getElementById('maestroNombre').value,
+                    certificadoEstudios: document.getElementById('maestroCertificado').value,
+                    rfc: document.getElementById('maestroRfc').value,
+                    curp: document.getElementById('maestroCurp').value,
+                    telefono: document.getElementById('maestroTelefono').value,
+                    correo: document.getElementById('maestroCorreo').value,
+                    domicilio: document.getElementById('maestroDomicilio').value
+                })
+            });
+            const data = await res.json();
+            mostrarAlerta(data.ok, data.mensaje);
+            if (data.ok) e.target.reset();
         });
 
         function cerrarSesion() {
